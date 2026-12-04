@@ -4,7 +4,7 @@
 
 **A Retrieval-Augmented Generation system that answers questions about a 100+ page legal PDF, citing the exact article and page for every fact, and saying "it's not in the documents" instead of making things up.**
 
-**[▶ Open the live demo](https://estatuto-rag.streamlit.app)** · [Run it in Codespaces](https://codespaces.new/mmartinezvaras/Python-RAG-AI-para-los-PDFs?quickstart=1) · [Evaluation results](eval/results.md)
+**[▶ Open the live demo](https://estatuto-rag.streamlit.app)** · [Run it in Codespaces](https://codespaces.new/mmartinezvaras/Python-RAG-AI-para-los-PDFs?quickstart=1) · [Evaluation results](eval/results.md) · [Anna app edition](anna-app/)
 
 **87% of questions retrieve the right article · 77% correct answers** (evaluated in CI on 35 questions)
 
@@ -92,6 +92,17 @@ Evaluation in CI with Llama 3.2 3B and `nomic-embed-text` on a CPU runner (full 
 With 30 answerable questions each one is about 3 points, and the 3B model varies by a question or two between runs, so read the gap, not the decimals.
 
 What the evaluation caught along the way: English questions retrieved the wrong articles (fixed by translating the query), and showing the model that translation then made it answer in Spanish (fixed by ending the prompt with the answer language). What the remaining misses teach: questions whose wording doesn't share vocabulary with the law ("¿a partir de qué edad se puede trabajar?" vs. "menores de dieciséis años") are still hard to retrieve, and the 3B model sometimes picks the wrong passage when two articles are similar (objective vs. unfair dismissal). A reranker and a larger model are the obvious next experiments, and the evaluation is there to measure them.
+
+## Anna app edition
+
+[`anna-app/`](anna-app/) brings the same RAG to [Anna](https://anna.partners), an AI OS with its own app store, as a chat window inside Anna:
+
+- **Same retrieval, no keys.** BM25 (from scratch) + embeddings fused with RRF, now running as an Anna *Executa* written with the standard library only. Embeddings and answers come from Anna's models, so there are no API keys; the 487 chunk vectors are computed once and shipped with the app.
+- **Same refusal.** Off-topic questions ("¿cómo se hace una tortilla?") are refused before any answer is written. The threshold was recalibrated for the new embedding model with this repo's evaluation questions: answerable questions score at least 0.473, off-topic ones at most 0.368, threshold 0.42.
+- **Better on everyday wording.** Each question is also rewritten into the Statute's legal terms ("me han echado sin motivo" → "despido improcedente indemnización") and both versions are searched together. With Anna's embeddings the right article is in the top 5 for **30/30** answerable evaluation questions (87% in the original setup).
+- **New:** follow-up questions ("¿y si el contrato es de 3 meses?"), transitional provisions labelled as such instead of inheriting the last article number, the BOE table of contents removed from the index, relevance shown per source, Spanish/English interface that follows Anna's language and theme.
+
+Checked by hand inside Anna's dev harness with 16 real questions (dismissal pay, overtime, marriage and bereavement leave, probation period with a follow-up, birth leave, pregnancy, shift changes, English questions, off-topic and prompt-injection attempts): all answered correctly with the right article, or refused. Status: working in local development, not yet published on the Anna store. Details in [anna-app/README.md](anna-app/README.md).
 
 ## Key design choices
 
@@ -181,6 +192,7 @@ python -m eval.run_eval --retrieval-only    # retrieval metrics in seconds, to t
 ├── populate_database.py   # CLI: build / sync the index
 ├── query_data.py          # CLI: ask a question
 ├── scripts/, docker/      # setup and launch scripts (Codespaces, CI, Docker)
+├── anna-app/              # the same RAG as an Anna app: chat UI + stdlib-only retrieval Executa
 ├── .devcontainer/         # GitHub Codespaces one-click environment
 └── .github/workflows/     # CI: lint, unit tests, Codespaces + Docker smoke tests, evaluation
 ```
@@ -188,7 +200,8 @@ python -m eval.run_eval --retrieval-only    # retrieval metrics in seconds, to t
 ## Next steps
 
 - A cross-encoder reranker after the fusion step, measured with the same evaluation
-- Conversational follow-up questions ("¿y si llevo menos de un año?")
+- Conversational follow-up questions ("¿y si llevo menos de un año?") in the Streamlit demo (the [Anna edition](anna-app/) already has them)
+- Let users add their own collective agreement (convenio colectivo) and answer from it and the Statute together
 - Highlight the cited sentence inside the PDF page
 
 ---

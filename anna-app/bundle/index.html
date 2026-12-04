@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pregunta al Estatuto de los Trabajadores</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./app.js" type="module"></script>
+  </head>
+  <body>
+    <main class="app">
+      <header class="head">
+        <div class="head-top">
+          <h1 data-i18n="title">Pregunta al Estatuto de los Trabajadores</h1>
+          <div class="tools">
+          <button id="reset" type="button" class="clear" hidden>
+            <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5h6.6l.7-8.5"/></svg>
+            <span data-i18n="reset">Limpiar chat</span>
+          </button>
+          <div class="lang" role="group" aria-label="Idioma / Language">
+            <button type="button" data-lang="es" aria-pressed="true">ES</button>
+            <button type="button" data-lang="en" aria-pressed="false">EN</button>
+          </div>
+          </div>
+        </div>
+        <p class="sub" data-i18n-html="sub">
+          Respuestas sacadas <strong>solo</strong> del texto oficial del BOE, con el artículo y la página
+          de donde sale cada dato. Puedes preguntar en español o en inglés.
+        </p>
+      </header>
+
+      <section id="thread" class="thread" aria-live="polite">
+        <div id="empty" class="empty">
+          <p class="hint" data-i18n="hint">Prueba con una de estas:</p>
+          <div class="chips" id="chips">
+            <button class="chip" type="button">¿Cuántos días de vacaciones me corresponden?</button>
+            <button class="chip" type="button">¿Cuál es la jornada máxima semanal?</button>
+            <button class="chip" type="button">¿Qué indemnización hay por despido improcedente?</button>
+            <button class="chip" type="button">How long is paternity leave?</button>
+          </div>
+        </div>
+      </section>
+
+      <form id="ask" class="ask" autocomplete="off">
+        <label class="sr-only" for="q" data-i18n="label">Tu pregunta</label>
+        <textarea id="q" rows="1" maxlength="600" placeholder="Escribe tu pregunta sobre el Estatuto…" required></textarea>
+        <button id="send" type="submit" class="send" data-i18n="send">Preguntar</button>
+      </form>
+
+      <footer class="foot">
+        <span data-i18n="disclaimer">Información orientativa, no es asesoramiento legal. Comprueba siempre el texto del BOE y tu convenio colectivo.</span>
+      </footer>
+    </main>
+  </body>
+</html>
