@@ -1,0 +1,142 @@
+"""Builds executas/rag-estatuto/estatuto_chunks.py from the BOE PDF of the Workers' Statute.
+
+Same pipeline as the original repo (clean headers/footers → split 1000/150 preferring
+"Artículo" boundaries → tag article numbers → drop table-of-contents chunks), but with a
+small dependency-free splitter so the Executa itself needs nothing but the standard library.
+
+Usage (dev only, needs `pypdf`):
+    uv run --with pypdf python tools/build_chunks.py path/to/estatuto_trabajadores.pdf
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+CHUNK_SIZE = 1000
+CHUNK_OVERLAP = 150
+SEPARATORS = ["\n\n", "\nArtículo ", "\n", ". ", " ", ""]
+
+_NOISE_LINES = re.compile(
+    r"^\s*(BOLET[IÍ]N OFICIAL DEL ESTADO|LEGISLACI[OÓ]N CONSOLIDADA|P[aá]gina\s+\d+(\s+de\s+\d+)?)\s*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+# "Artículo 38." or "Disposición transitoria séptima." at the start of a line: the provision a
+# chunk belongs to. Additional/transitional/final provisions come after the last article and
+# must not inherit "Art. 92".
+HEADING = re.compile(
+    r"^\s*(?:Art[ií]culo\s+(\d+(?:\s?(?:bis|ter|quater))?|[uú]nico)"
+    r"|(Disposici[oó]n\s+(?:adicional|transitoria|derogatoria|final)(?:\s+[a-záéíóú]+)?))\s*\.",
+    re.MULTILINE,
+)
+TOC_THRESHOLD = 4
+TOC_LEADER = re.compile(r"\.{5,}\s*\d+")  # "Contratos ......... 93" lines of the table of contents
+
+
+def _headings(text: str) -> list[str]:
+    out = []
+    for m in HEADING.finditer(text):
+        if m.group(1):
+            art = m.group(1).replace(" ", "")
+            out.append("Artículo único (RD Legislativo 2/2015)" if art.lower().startswith(("único", "unico")) else art)
+        else:
+            out.append(re.sub(r"\s+", " ", m.group(2)).replace("Disposicion", "Disposición"))
+    return out
+
+
+def clean_text(text: str) -> str:
+    text = _NOISE_LINES.sub("", text)
+    text = re.sub(r"[ \t]+\n", "\n", text)
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
+def _split_keep_start(text: str, sep: str) -> list[str]:
+    if sep == "":
+        return list(text)
+    parts = text.split(sep)
+    return [parts[0]] + [sep + p for p in parts[1:]]
+
+
+def _merge(pieces: list[str]) -> list[str]:
+    """Join small pieces into chunks of at most CHUNK_SIZE, with CHUNK_OVERLAP of overlap."""
+    chunks: list[str] = []
+    current: list[str] = []
+    length = 0
+    for piece in pieces:
+        if current and length + len(piece) > CHUNK_SIZE:
+            chunks.append("".join(current).strip())
+            while current and (length > CHUNK_OVERLAP or length + len(piece) > CHUNK_SIZE):
+                length -= len(current[0])
+                current.pop(0)
+        current.append(piece)
+        length += len(piece)
+    if current:
+        chunks.append("".join(current).strip())
+    return [c for c in chunks if c]
+
+
+def split_text(text: str, separators: list[str] = SEPARATORS) -> list[str]:
+    sep = next((s for s in separators if s == "" or s in text), "")
+    rest = separators[separators.index(sep) + 1 :] if sep in separators else []
+    out: list[str] = []
+    good: list[str] = []
+    for piece in _split_keep_start(text, sep):
+        if len(piece) <= CHUNK_SIZE:
+            good.append(piece)
+            continue
+        if good:
+            out += _merge(good)
+            good = []
+        out += split_text(piece, rest) if rest else [piece]
+    if good:
+        out += _merge(good)
+    return out
+
+
+def build(pdf_path: Path) -> list[dict]:
+    from pypdf import PdfReader
+
+    reader = PdfReader(str(pdf_path))
+    chunks: list[dict] = []
+    for page_index, page in enumerate(reader.pages):
+        text = clean_text(page.extract_text() or "")
+        if not text:
+            continue
+        for i, piece in enumerate(split_text(text)):
+            chunks.append({"id": f"p{page_index + 1}:{i}", "page": page_index + 1, "text": piece})
+
+    kept: list[dict] = []
+    current: str | None = None
+    for chunk in chunks:
+        headings = _headings(chunk["text"])
+        if len(headings) >= TOC_THRESHOLD or len(TOC_LEADER.findall(chunk["text"])) >= 2:
+            continue
+        first = HEADING.search(chunk["text"])
+        starts_with_heading = first is not None and not chunk["text"][: first.start()].strip()
+        articles = [current] if current and not starts_with_heading else []
+        articles += [h for h in headings if h not in articles]
+        if headings:
+            current = headings[-1]
+        chunk["articles"] = [a for a in articles if a]
+        kept.append(chunk)
+    return kept
+
+
+def main() -> None:
+    pdf = Path(sys.argv[1] if len(sys.argv) > 1 else "estatuto_trabajadores.pdf")
+    out = Path(__file__).resolve().parent.parent / "executas" / "rag-estatuto" / "estatuto_chunks.py"
+    chunks = build(pdf)
+    body = json.dumps(chunks, ensure_ascii=False, indent=0)
+    out.write_text(
+        '"""Chunks of the Estatuto de los Trabajadores (BOE-A-2015-11430, consolidated text).\n\n'
+        'Generated by tools/build_chunks.py. Do not edit by hand."""\n\n'
+        f"CHUNKS = {body}\n",
+        encoding="utf-8",
+    )
+    print(f"{len(chunks)} chunks → {out}")
+
+
+if __name__ == "__main__":
+    main()

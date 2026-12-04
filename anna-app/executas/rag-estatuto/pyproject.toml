@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tool-dev-rag-estatuto"
+version = "0.2.0"
+description = "Hybrid retrieval (BM25 + embeddings) over the Spanish Workers' Statute for the rag-estatuto Anna App"
+requires-python = ">=3.10"
+
+[project.scripts]
+"tool-dev-rag-estatuto" = "rag_estatuto_plugin:main"
+
+[tool.setuptools]
+py-modules = ["rag_estatuto_plugin", "estatuto_chunks", "eval_questions"]

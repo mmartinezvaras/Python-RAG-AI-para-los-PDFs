@@ -1,0 +1,32 @@
+{
+  "schema": 4,
+  "required_executas": [
+    {
+      "tool_id": "tool-dev-rag-estatuto"
+    }
+  ],
+  "tags": ["rag-estatuto", "legal", "employment-law", "spain"],
+  "ui": {
+    "bundle": {
+      "format": "static-spa",
+      "entry": "index.html",
+      "external_origins": []
+    },
+    "views": [
+      {
+        "name": "main",
+        "title": "Pregunta al Estatuto",
+        "default": true,
+        "default_size": { "w": 720, "h": 680 },
+        "min_size": { "w": 360, "h": 480 }
+      }
+    ],
+    "csp_overrides": {},
+    "state_merge": "last_writer_wins"
+  },
+  "dev": {
+    "fixtures": ["fixtures/*.jsonl"],
+    "seed_storage": {},
+    "user_id": 1
+  }
+}
