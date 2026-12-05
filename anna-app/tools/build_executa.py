@@ -28,7 +28,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 EXECUTA_DIR = ROOT / "executas" / "rag-estatuto"
 DIST = ROOT / "dist"
-NAME = "rag-estatuto"
+NAME = "rag-estatuto"  # archive name
+
+
+def binary_name() -> str:
+    """The Agent looks for the executable under the server-minted tool_id
+    (`<install>/bin/<tool_id>`), not under `executable_name`, so the binary is named after
+    `published_tool_id` from executa.json (falls back to NAME before the first publish)."""
+    ex = json.loads((EXECUTA_DIR / "executa.json").read_text())
+    return ex.get("published_tool_id") or NAME
 
 
 def platform_key() -> str:
@@ -42,11 +50,11 @@ def platform_key() -> str:
     return f"{system}-{arch}"
 
 
-def build_binary(work: Path) -> Path:
+def build_binary(work: Path, exe_name: str) -> Path:
     subprocess.run(
         [
             sys.executable, "-m", "PyInstaller", "--onefile", "--clean", "--noconfirm",
-            "--name", NAME,
+            "--name", exe_name,
             "--paths", str(EXECUTA_DIR),
             "--hidden-import", "estatuto_chunks",
             "--hidden-import", "eval_questions",
@@ -57,7 +65,7 @@ def build_binary(work: Path) -> Path:
         ],
         check=True,
     )
-    exe = work / "bin" / (NAME + (".exe" if sys.platform == "win32" else ""))
+    exe = work / "bin" / (exe_name + (".exe" if sys.platform == "win32" else ""))
     if not exe.exists():
         raise SystemExit(f"PyInstaller did not produce {exe}")
     return exe
@@ -87,7 +95,8 @@ def main() -> None:
     key = platform_key()
     work = DIST / f"work-{key}"
     shutil.rmtree(work, ignore_errors=True)
-    exe = build_binary(work)
+    exe_name = binary_name()
+    exe = build_binary(work, exe_name)
 
     stage = DIST / f"{NAME}-{version}-{key}"
     shutil.rmtree(stage, ignore_errors=True)
@@ -96,17 +105,18 @@ def main() -> None:
     shutil.copy2(exe, stage / "bin" / exe.name)
     shutil.copy2(EXECUTA_DIR / "embeddings_cache.bin", stage / "data" / "embeddings_cache.bin")
     (stage / "manifest.json").write_text(json.dumps({
-        "name": NAME,
+        "name": exe_name,
+        "executable_name": exe_name,
         "version": version,
         "runtime": {
             "binary": {
                 "entrypoint": {
-                    "default": f"bin/{NAME}",
-                    "windows-x86_64": f"bin/{NAME}.exe",
-                    "windows-arm64": f"bin/{NAME}.exe",
+                    "default": f"bin/{exe_name}",
+                    "windows-x86_64": f"bin/{exe_name}.exe",
+                    "windows-arm64": f"bin/{exe_name}.exe",
                 },
                 "data_dirs": ["data"],
-                "permissions": {f"bin/{NAME}": "0o755"},
+                "permissions": {f"bin/{exe_name}": "0o755"},
             }
         },
     }, indent=2) + "\n")
