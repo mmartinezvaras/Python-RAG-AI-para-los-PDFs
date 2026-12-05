@@ -1,6 +1,6 @@
 {
   "slug": "rag-estatuto",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "name": "Pregunta al Estatuto de los Trabajadores",
   "tagline": "Respuestas sobre el Estatuto de los Trabajadores con el artículo y la página exacta del BOE",
   "description": "Pregunta en español o en inglés sobre vacaciones, jornada, despidos, permisos o contratos y recibe una respuesta sacada solo del texto oficial del Estatuto de los Trabajadores (BOE), citando el artículo y la página de donde sale cada dato, con enlace al PDF oficial. Usa búsqueda híbrida (BM25 + embeddings, fusionadas con Reciprocal Rank Fusion) y, si la pregunta no tiene que ver con el Estatuto, lo dice sin inventar nada. Información orientativa: no es asesoramiento legal.",
