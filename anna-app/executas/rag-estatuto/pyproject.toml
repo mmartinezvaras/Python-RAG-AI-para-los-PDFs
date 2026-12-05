@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tool-dev-rag-estatuto"
-version = "0.4.0"
+version = "0.4.1"
 description = "Hybrid retrieval (BM25 + embeddings) over the Spanish Workers' Statute for the rag-estatuto Anna App"
 requires-python = ">=3.10"
 
