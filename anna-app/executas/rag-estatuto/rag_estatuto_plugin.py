@@ -43,7 +43,7 @@ from estatuto_chunks import CHUNKS  # noqa: E402
 # Same id as the published Executa (and as the binary's file name): Anna's Agent installs and
 # looks for the tool under this id, and the official examples keep describe's name equal to it.
 NAME = "tool-mmartinezvaras-rag-estatuto-xajks8rs"
-VERSION = "0.4.0"
+VERSION = "0.4.1"
 EMBED_MODEL = "anna-managed-v1"
 TOP_K = 6
 CANDIDATES = 20
@@ -395,9 +395,20 @@ TOOLS = {
     },
 }
 
+# Same shape as Anna's official examples (anna-executa-examples): parameters are a LIST of
+# {name, type, description, required}, not a JSON Schema object. The cloud Agent rejected the
+# JSON Schema form with "describe handshake failed". host_capabilities must declare llm.embed,
+# or the host refuses embeddings/create in production (-32501 EMBED_NOT_GRANTED).
 MANIFEST = {
     "name": NAME,
+    "display_name": "Estatuto de los Trabajadores — búsqueda",
     "version": VERSION,
+    "description": (
+        "Hybrid retrieval (BM25 + embeddings, RRF) over Spain's Workers' Statute with article, "
+        "page and BOE link for every passage."
+    ),
+    "author": "Marcos Martínez Varas",
+    "host_capabilities": ["llm.embed"],
     "tools": [
         {
             "name": "search",
@@ -406,29 +417,38 @@ MANIFEST = {
                 "(Estatuto de los Trabajadores, BOE). Returns numbered passages with article, page and "
                 "a link to the official PDF, plus grounded=false when nothing in the law is related."
             ),
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "query": {"type": "string", "description": "Question or search text, in Spanish."},
-                    "queries": {
-                        "type": "array",
-                        "items": {"type": "string"},
-                        "description": "Up to 3 phrasings (e.g. the user's words and a legal-wording rewrite); searched together.",
-                    },
-                    "k": {"type": "integer", "description": "Number of passages (1-10, default 5)."},
+            "parameters": [
+                {
+                    "name": "query",
+                    "type": "string",
+                    "description": "Question or search text, in Spanish.",
+                    "required": False,
                 },
-                "additionalProperties": False,
-            },
+                {
+                    "name": "queries",
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Up to 3 phrasings (e.g. the user's words and a legal-wording rewrite); searched together.",
+                    "required": False,
+                },
+                {
+                    "name": "k",
+                    "type": "integer",
+                    "description": "Number of passages (1-10, default 5).",
+                    "required": False,
+                    "default": 5,
+                },
+            ],
         },
         {
             "name": "calibrate",
             "description": "Developer tool: similarity of the evaluation questions, to choose the relevance threshold.",
-            "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+            "parameters": [],
         },
         {
             "name": "ping",
             "description": "Smoke-test method.",
-            "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+            "parameters": [],
         },
     ],
 }
@@ -443,11 +463,12 @@ def handle(req: dict) -> None:
     rid = req.get("id")
     try:
         if method == "initialize":
+            proto = (req.get("params") or {}).get("protocolVersion") or "1.1"
             result = {
-                "protocolVersion": "2.0",
-                "server_info": {"name": NAME, "version": VERSION},
-                "capabilities": {"sampling": {}, "embed": {}},
-                "client_capabilities": {"sampling": {}, "embed": {}},
+                "protocolVersion": proto if proto in ("1.1", "2.0") else "2.0",
+                "serverInfo": {"name": NAME, "version": VERSION},
+                "client_capabilities": {"embeddings": {}} if proto == "2.0" else {},
+                "capabilities": {},
             }
         elif method == "describe":
             result = MANIFEST
