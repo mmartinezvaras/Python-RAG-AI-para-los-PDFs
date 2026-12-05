@@ -40,8 +40,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from estatuto_chunks import CHUNKS  # noqa: E402
 
-NAME = "tool-dev-rag-estatuto"
-VERSION = "0.2.0"
+# Same id as the published Executa (and as the binary's file name): Anna's Agent installs and
+# looks for the tool under this id, and the official examples keep describe's name equal to it.
+NAME = "tool-mmartinezvaras-rag-estatuto-xajks8rs"
+VERSION = "0.4.0"
 EMBED_MODEL = "anna-managed-v1"
 TOP_K = 6
 CANDIDATES = 20
@@ -55,11 +57,15 @@ CACHE_NAME = "embeddings_cache.bin"
 def _cache_candidates() -> list[Path]:
     """Where the precomputed chunk vectors may live, most specific first.
 
-    * ``$EXECUTA_DATA``: the ``data/`` folder of the published binary archive (set by the Agent);
+    * inside the PyInstaller one-file binary (``sys._MEIPASS``): the published archive is just the
+      executable, with the vectors embedded, like Anna's official PyInstaller examples;
+    * ``$EXECUTA_DATA``: a ``data/`` folder next to the binary (older archive layout);
     * ``<archive>/data`` next to ``bin/`` when running as a PyInstaller binary;
     * next to this file in development (``anna-app dev``).
     """
     out: list[Path] = []
+    if getattr(sys, "_MEIPASS", None):
+        out.append(Path(sys._MEIPASS) / CACHE_NAME)
     if os.getenv("EXECUTA_DATA"):
         out.append(Path(os.environ["EXECUTA_DATA"]) / CACHE_NAME)
     if getattr(sys, "frozen", False):
@@ -383,7 +389,10 @@ def calibrate(args: dict, ctx: dict) -> dict:
 TOOLS = {
     "search": search,
     "calibrate": calibrate,
-    "ping": lambda args, ctx: {"success": True, "data": {"pong": True, "chunks": len(CHUNKS)}},
+    "ping": lambda args, ctx: {
+        "success": True,
+        "data": {"pong": True, "chunks": len(CHUNKS), "embeddings_cache": CACHE_FILE.exists()},
+    },
 }
 
 MANIFEST = {
@@ -466,6 +475,7 @@ def handle(req: dict) -> None:
 
 
 def main() -> None:
+    workers: list[threading.Thread] = []
     for line in sys.stdin:
         line = line.strip()
         if not line:
@@ -479,11 +489,17 @@ def main() -> None:
             # Invokes run in their own thread: they may wait for our reverse requests,
             # whose responses arrive on this same stdin loop.
             if msg["method"] == "invoke":
-                threading.Thread(target=handle, args=(msg,), daemon=True).start()
+                t = threading.Thread(target=handle, args=(msg,), daemon=True)
+                t.start()
+                workers.append(t)
             else:
                 handle(msg)
         elif (q := _pending.get(msg.get("id"))) is not None:
             q.put(msg)
+    # stdin closed: let in-flight invokes write their answers before exiting (a reverse request
+    # can no longer be answered, so those give up on their own timeout).
+    for t in workers:
+        t.join(timeout=30)
 
 
 if __name__ == "__main__":

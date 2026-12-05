@@ -5,6 +5,8 @@ name: Anna Executa binaries
 # `anna-executa-v*` tag, or when run by hand (Actions → Run workflow) with "release" checked, which
 # creates the tag from executa.json's version. anna-app/executas/rag-estatuto/executa.json points
 # its `binary_urls` at those release assets, so `anna-app apps cut` can pull them at publish time.
+# Each archive is a single executable at its root named after the tool_id (layout of Anna's
+# official PyInstaller examples), with the chunk vectors embedded in the binary.
 
 on:
   push:

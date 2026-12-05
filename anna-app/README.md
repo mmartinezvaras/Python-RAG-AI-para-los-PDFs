@@ -81,8 +81,10 @@ uv run --with pypdf python tools/build_chunks.py ../data/estatuto_trabajadores.p
 
 ## Publish
 
-The Executa ships as a PyInstaller binary per platform (it uses only the standard library, so the
-binary is just Python + the chunks), with the precomputed embeddings in its `data/` folder:
+The Executa ships as a PyInstaller one-file binary per platform (it uses only the standard library,
+so the binary is just Python + the chunks + the precomputed embeddings). Each archive holds that single
+executable at its root, named after the published tool_id, exactly like Anna's official PyInstaller
+examples (no `manifest.json`, `bin/` or `data/`):
 
 1. Bump `version` in `executas/rag-estatuto/executa.json` (and the URLs in its `binary_urls`) if the
    Executa changed, then push a tag: `git tag anna-executa-v0.2.0 && git push origin anna-executa-v0.2.0`.
@@ -98,6 +100,11 @@ binary is just Python + the chunks), with the precomputed embeddings in its `dat
    anna-app apps submit-review  # DRAFT → PENDING_REVIEW; follow it in Developer Console → My Apps
    anna-app apps release 0.1.0  # once approved: go live
    ```
+
+   `executa.json` has two binary profiles: `binary` (active; Anna pull-mirrors the GitHub release
+   assets listed in `binary_urls`) and `upload` (`binary_artifacts`: the same archives uploaded
+   straight from `executas/rag-estatuto/dist/`). To use the second one, download the release assets
+   into that `dist/` folder and run `anna-app apps publish --profile upload`.
 
 `app.json` holds the store listing (name, tagline, description, icon in `assets/icon.png`,
 screenshots in `assets/`) and declares the Executa under `bundled_executas`; the manifest refers to
