@@ -1,0 +1,73 @@
+name: Anna Executa binaries
+
+# Builds the retrieval Executa of anna-app/ as a PyInstaller binary for every platform Anna's
+# Agent runs on, smoke-tests each one, and (on an `anna-executa-v*` tag) attaches the archives to
+# a GitHub release. anna-app/executas/rag-estatuto/executa.json points its `binary_urls` at those
+# release assets, so `anna-app apps cut` can pull them when the app is published.
+
+on:
+  push:
+    tags: ["anna-executa-v*"]
+  pull_request:
+    paths: ["anna-app/executas/**", "anna-app/tools/build_executa.py", ".github/workflows/anna-executa.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, platform: linux-x86_64 }        # older glibc → runs on more Linux hosts
+          - { os: ubuntu-22.04-arm, platform: linux-aarch64 }
+          - { os: macos-15, platform: darwin-arm64 }
+          - { os: macos-15-intel, platform: darwin-x86_64 }
+          - { os: windows-latest, platform: windows-x86_64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: anna-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pyinstaller
+      - name: Build, smoke-test and archive
+        run: python tools/build_executa.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rag-estatuto-${{ matrix.platform }}
+          path: |
+            anna-app/dist/*.tar.gz
+            anna-app/dist/*.zip
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/anna-executa-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches executa.json version
+        run: |
+          want="anna-executa-v$(python3 -c 'import json;print(json.load(open("anna-app/executas/rag-estatuto/executa.json"))["version"])')"
+          test "$want" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != $want"; exit 1; }
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish release with the archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la dist
+          (cd dist && sha256sum * > SHA256SUMS)
+          gh release create "${GITHUB_REF_NAME}" dist/* \
+            --title "Anna Executa ${GITHUB_REF_NAME#anna-executa-}" \
+            --notes "Retrieval Executa of the Anna app (anna-app/), built and smoke-tested on every platform by this workflow."

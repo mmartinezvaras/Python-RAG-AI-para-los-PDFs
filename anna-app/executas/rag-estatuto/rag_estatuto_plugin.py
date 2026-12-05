@@ -49,7 +49,27 @@ CANDIDATES = 20
 # Calibrated for anna-managed-v1 on 2026-12-04: answerable min 0.473, off-topic max 0.368.
 # Depends on the embedding model: recalibrate with the `calibrate` tool if the model changes.
 MIN_RELEVANCE = float(os.getenv("RAG_MIN_RELEVANCE", "0.42"))
-CACHE_FILE = Path(__file__).resolve().parent / "embeddings_cache.bin"
+CACHE_NAME = "embeddings_cache.bin"
+
+
+def _cache_candidates() -> list[Path]:
+    """Where the precomputed chunk vectors may live, most specific first.
+
+    * ``$EXECUTA_DATA``: the ``data/`` folder of the published binary archive (set by the Agent);
+    * ``<archive>/data`` next to ``bin/`` when running as a PyInstaller binary;
+    * next to this file in development (``anna-app dev``).
+    """
+    out: list[Path] = []
+    if os.getenv("EXECUTA_DATA"):
+        out.append(Path(os.environ["EXECUTA_DATA"]) / CACHE_NAME)
+    if getattr(sys, "frozen", False):
+        exe_dir = Path(sys.executable).resolve().parent
+        out += [exe_dir.parent / "data" / CACHE_NAME, exe_dir / "data" / CACHE_NAME]
+    out.append(Path(__file__).resolve().parent / CACHE_NAME)
+    return out
+
+
+CACHE_FILE = next((p for p in _cache_candidates() if p.exists()), _cache_candidates()[-1])
 
 BOE_PDF = "https://www.boe.es/buscar/pdf/2015/BOE-A-2015-11430-consolidado.pdf"
 

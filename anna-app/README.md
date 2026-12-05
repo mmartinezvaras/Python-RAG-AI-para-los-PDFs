@@ -25,6 +25,9 @@ question ──► greeting? → short reply, no model call
 | Precomputed chunk embeddings (`anna-managed-v1`, 1536 dims) | `executas/rag-estatuto/embeddings_cache.bin` |
 | Evaluation questions from `../eval/` (for `calibrate`) | `executas/rag-estatuto/eval_questions.py` |
 | Chunk builder | `tools/build_chunks.py` |
+| Binary build + smoke test + archive (per platform) | `tools/build_executa.py` |
+| Executa metadata and distribution (dev: local, published: binaries from GitHub releases) | `executas/rag-estatuto/executa.json` |
+| Store icon and screenshots | `assets/` |
 
 Changes from the original pipeline:
 
@@ -76,9 +79,32 @@ Rebuild the chunks only if the PDF changes (the embeddings cache is then recompu
 uv run --with pypdf python tools/build_chunks.py ../data/estatuto_trabajadores.pdf
 ```
 
+## Publish
+
+The Executa ships as a PyInstaller binary per platform (it uses only the standard library, so the
+binary is just Python + the chunks), with the precomputed embeddings in its `data/` folder:
+
+1. Bump `version` in `executas/rag-estatuto/executa.json` (and the URLs in its `binary_urls`) if the
+   Executa changed, then push a tag: `git tag anna-executa-v0.2.0 && git push origin anna-executa-v0.2.0`.
+   [`anna-executa.yml`](../.github/workflows/anna-executa.yml) builds linux x86_64/aarch64, macOS
+   arm64/x86_64 and Windows x86_64 with [`tools/build_executa.py`](tools/build_executa.py),
+   smoke-tests each binary and attaches the archives to a GitHub release.
+2. From this folder:
+
+   ```bash
+   anna-app validate --strict
+   anna-app apps publish        # push + cut: mints the real tool_id for bundled:rag-estatuto,
+                                # writes bundle/anna-tool-ids.js and freezes the Executa version
+   anna-app apps submit-review  # DRAFT → PENDING_REVIEW; follow it in Developer Console → My Apps
+   anna-app apps release 0.1.0  # once approved: go live
+   ```
+
+`app.json` holds the store listing (name, tagline, description, icon in `assets/icon.png`,
+screenshots in `assets/`) and declares the Executa under `bundled_executas`; the manifest refers to
+it as `bundled:rag-estatuto`, so the same files work in `anna-app dev` and once published.
+
 ## Next steps
 
-- Package the Executa as per-platform binaries for publishing on the Anna store
 - Let users add their collective agreement (convenio colectivo) next to the Statute
 
 Not legal advice: answers are for guidance and always point to the official text.

@@ -1,0 +1,43 @@
+{
+  "slug": "rag-estatuto",
+  "name": "Estatuto de los Trabajadores — búsqueda",
+  "version": "0.2.0",
+  "executa_type": "tool",
+  "description": "Hybrid retrieval (BM25 + embeddings, RRF) over Spain's Workers' Statute with article, page and BOE link for every passage, and a relevance gate for off-topic questions.",
+  "tool_id": "tool-dev-rag-estatuto",
+  "type": "python",
+  "distribution": {
+    "active": "binary",
+    "profiles": {
+      "local": {
+        "type": "local",
+        "executable_name": "tool-dev-rag-estatuto"
+      },
+      "binary": {
+        "type": "binary",
+        "binary_urls": {
+          "linux-x86_64": {
+            "url": "https://github.com/mmartinezvaras/Python-RAG-AI-para-los-PDFs/releases/download/anna-executa-v0.2.0/rag-estatuto-0.2.0-linux-x86_64.tar.gz",
+            "format": "tar.gz"
+          },
+          "linux-aarch64": {
+            "url": "https://github.com/mmartinezvaras/Python-RAG-AI-para-los-PDFs/releases/download/anna-executa-v0.2.0/rag-estatuto-0.2.0-linux-aarch64.tar.gz",
+            "format": "tar.gz"
+          },
+          "darwin-arm64": {
+            "url": "https://github.com/mmartinezvaras/Python-RAG-AI-para-los-PDFs/releases/download/anna-executa-v0.2.0/rag-estatuto-0.2.0-darwin-arm64.tar.gz",
+            "format": "tar.gz"
+          },
+          "darwin-x86_64": {
+            "url": "https://github.com/mmartinezvaras/Python-RAG-AI-para-los-PDFs/releases/download/anna-executa-v0.2.0/rag-estatuto-0.2.0-darwin-x86_64.tar.gz",
+            "format": "tar.gz"
+          },
+          "windows-x86_64": {
+            "url": "https://github.com/mmartinezvaras/Python-RAG-AI-para-los-PDFs/releases/download/anna-executa-v0.2.0/rag-estatuto-0.2.0-windows-x86_64.zip",
+            "format": "zip"
+          }
+        }
+      }
+    }
+  }
+}
