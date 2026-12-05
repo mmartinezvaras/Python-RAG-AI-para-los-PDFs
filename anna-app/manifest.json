@@ -2,7 +2,7 @@
   "schema": 4,
   "required_executas": [
     {
-      "tool_id": "tool-dev-rag-estatuto"
+      "tool_id": "bundled:rag-estatuto"
     }
   ],
   "tags": ["rag-estatuto", "legal", "employment-law", "spain"],
