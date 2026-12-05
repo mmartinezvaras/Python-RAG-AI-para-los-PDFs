@@ -1,0 +1,49 @@
+{
+  "name": "tool-dev-rag-estatuto",
+  "version": "0.2.0",
+  "tools": [
+    {
+      "name": "search",
+      "description": "Hybrid search (BM25 + embeddings, fused with RRF) over the Spanish Workers' Statute (Estatuto de los Trabajadores, BOE). Returns numbered passages with article, page and a link to the official PDF, plus grounded=false when nothing in the law is related.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Question or search text, in Spanish."
+          },
+          "queries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Up to 3 phrasings (e.g. the user's words and a legal-wording rewrite); searched together."
+          },
+          "k": {
+            "type": "integer",
+            "description": "Number of passages (1-10, default 5)."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "calibrate",
+      "description": "Developer tool: similarity of the evaluation questions, to choose the relevance threshold.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "ping",
+      "description": "Smoke-test method.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    }
+  ]
+}
