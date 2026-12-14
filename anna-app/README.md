@@ -29,7 +29,7 @@ question ──► greeting? → local reply, no model call
 
 - Both calls send `modelPreferences: { costPriority: 1 }`, low temperature and small `maxTokens`.
 - The estimate shown before asking is the average real cost of the last questions on that
-  account (stored in app storage), `DEFAULT_ESTIMATE` in `bundle/chat.js` until the first one.
+  account (stored in app storage), `DEFAULT_ESTIMATE` (1 Energy, measured in Anna: 0.6–1.1 per answer) until the first one.
 - Above 20 Energy it asks for confirmation; with too little balance it doesn't call the model.
 - No automatic retries; after two failures in a row the AI pauses for a minute (circuit breaker).
 

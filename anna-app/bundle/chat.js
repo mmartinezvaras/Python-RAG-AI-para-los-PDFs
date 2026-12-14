@@ -11,8 +11,10 @@ const REWRITE_TOKENS = 60;
 const ANSWER_TOKENS = 450;
 const PASSAGES = 5;
 const PASSAGE_CHARS = 1100;
-// Shown before the first question is measured on this device; replaced by the real average.
-export const DEFAULT_ESTIMATE = 2;
+// Shown before the first question is measured for this user; replaced by the real average.
+// Measured in Anna (dev harness, 14 Dec 2026, Gemini 3 Flash): 0.64, 0.70, 1.10 Energy per
+// answered question and 0.15 for an off-topic one.
+export const DEFAULT_ESTIMATE = 1;
 const CONFIRM_ABOVE = 20; // Publishing Standards: >20 Energy needs explicit confirmation
 const BREAKER_FAILURES = 2;
 const BREAKER_MS = 60_000;
@@ -100,12 +102,16 @@ export class Chat {
     } catch { this.remaining = null; }
   }
 
+  fmt(x) {
+    return new Intl.NumberFormat(this.getLang() === "es" ? "es-ES" : "en-GB", { maximumFractionDigits: 2 }).format(x);
+  }
+
   renderCost(after) {
     const u = this.ui();
     const el = document.querySelector("#cost");
-    let text = u.costBefore(this.estimate());
-    if (this.remaining !== null) text += u.costRemaining(Math.floor(this.remaining));
-    if (after !== undefined) text = (after > 0 ? u.costAfter(Math.round(after * 100) / 100) : u.costFree) + " " + text;
+    let text = u.costBefore(this.fmt(this.estimate()));
+    if (this.remaining !== null) text += u.costRemaining(this.fmt(Math.floor(this.remaining)));
+    if (after !== undefined) text = (after > 0 ? u.costAfter(this.fmt(Math.round(after * 100) / 100)) : u.costFree) + " " + text;
     el.textContent = text;
   }
 
@@ -173,7 +179,7 @@ export class Chat {
   async confirmCost(estimate) {
     if (estimate <= CONFIRM_ABOVE) return true;
     const dialog = document.querySelector("#confirm");
-    document.querySelector("#confirm-text").textContent = this.ui().confirmCost(estimate);
+    document.querySelector("#confirm-text").textContent = this.ui().confirmCost(this.fmt(estimate));
     dialog.showModal();
     return new Promise((resolve) => dialog.addEventListener("close", () => resolve(dialog.returnValue === "ok"), { once: true }));
   }
