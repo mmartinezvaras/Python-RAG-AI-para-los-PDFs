@@ -1,117 +1,70 @@
-# Pregunta al Estatuto de los Trabajadores — Anna App
+# Estatuto de los Trabajadores — Anna App
 
-The RAG of this repository as an app for [Anna](https://anna.partners): ask about Spain's Workers'
-Statute and get an answer that cites the exact article and page of the official BOE PDF, or
-"that isn't covered by the Statute" when the question is unrelated.
+Spain's Workers' Statute as a standalone tool for [Anna](https://anna.partners): read it by
+article, search it, run the usual labour calculations and keep notes, all **without AI and at
+0 Energy**. Asking the AI is an optional extra, and it shows its cost before and after.
 
-## How it works
+Version 0.2.0 is a redesign after the first submission (a chat-only RAG) was rejected under Anna's
+App Publishing Standards v1.0: apps must be useful on their own, with AI as an accelerator.
+
+## What it does
+
+| Tab | What | AI / Energy |
+|---|---|---|
+| Índice | Títulos › capítulos › secciones › 94 artículos + 43 disposiciones; reader with BOE page link, previous/next, saved articles and per-article notes | No · 0 |
+| Buscar | Instant BM25 search over 465 article sections, everyday words mapped to legal wording ("me han echado" → despido), direct jumps ("art. 37", "48.4"), filter by título, highlighted matches | No · 0 |
+| Calculadoras | Severance pay (unfair, objective, end of fixed-term; 45/33-day rule for pre-12/02/2012 contracts and its caps), prorated holidays, maximum trial period, notice periods, paid leave with end date; every result links to its article | No · 0 |
+| Preguntar | Short answers grounded only in the Statute's text, with [n] citations that open the article | Yes · estimated before, measured after |
+
+## How the AI tab stays cheap and transparent
 
 ```
-question ──► greeting? → short reply, no model call
-         ──► rewrite into a self-contained Spanish query in the Statute's legal wording
-             (follow-ups, English questions, everyday words; "NONE" if off-topic → refused)
-         ──► Executa `search`: BM25 + embeddings (anna-managed-v1) for the user's words AND the
-             rewrite, all rankings fused with RRF
-               └─ best cosine similarity < 0.42 → "not in the Statute" (no answer call)
-         ──► grounded prompt with numbered passages ──► llm.complete
-         ──► answer with [n] citations → source cards (article · page · relevance · BOE link)
+question ──► greeting? → local reply, no model call
+         ──► rewrite into the Statute's legal wording (cheapest model, 60 tokens; "NONE" → off-topic, stop)
+         ──► local BM25 search (free) for the user's words and the rewrite
+               └─ nothing related → "not in the Statute", no answer call
+         ──► one grounded call (cheapest model, ≤ 450 tokens, 5 passages)
+         ──► answer with citations + "this answer cost X Energy" (from _meta.quotaConsumed)
 ```
+
+- Both calls send `modelPreferences: { costPriority: 1 }`, low temperature and small `maxTokens`.
+- The estimate shown before asking is the average real cost of the last questions on that
+  account (stored in app storage), `DEFAULT_ESTIMATE` in `bundle/chat.js` until the first one.
+- Above 20 Energy it asks for confirmation; with too little balance it doesn't call the model.
+- No automatic retries; after two failures in a row the AI pauses for a minute (circuit breaker).
+
+## Files
 
 | Piece | File |
 |---|---|
-| UI: chat, citations, sources, ES/EN, light/dark, "Limpiar chat" | `bundle/index.html`, `bundle/app.js`, `bundle/styles.css` |
-| Retrieval Executa (standard library only, JSON-RPC over stdio) | `executas/rag-estatuto/rag_estatuto_plugin.py` |
-| 487 chunks of the Statute with article / provision and page | `executas/rag-estatuto/estatuto_chunks.py` (generated) |
-| Precomputed chunk embeddings (`anna-managed-v1`, 1536 dims) | `executas/rag-estatuto/embeddings_cache.bin` |
-| Evaluation questions from `../eval/` (for `calibrate`) | `executas/rag-estatuto/eval_questions.py` |
-| Chunk builder | `tools/build_chunks.py` |
-| Binary build + smoke test + archive (per platform) | `tools/build_executa.py` |
-| Executa metadata and distribution (dev: local, published: binaries from GitHub releases) | `executas/rag-estatuto/executa.json` |
+| Statute by título / capítulo / sección / artículo (generated) | `bundle/estatuto.json` |
+| Builder from the BOE PDF | `tools/build_articles.py` |
+| Search (BM25, expansions, highlighting) | `bundle/search.js` |
+| Calculators (pure functions) and their UI | `bundle/calc.js`, `bundle/calc-ui.js` |
+| AI chat | `bundle/chat.js` |
+| App shell, contents, reader, saved articles, notes | `bundle/app.js`, `bundle/index.html`, `bundle/styles.css`, `bundle/i18n.js` |
+| Calculator tests | `tests/calc.test.mjs` (`node --test anna-app/tests/calc.test.mjs`) |
 | Store icon and screenshots | `assets/` |
 
-Changes from the original pipeline:
+Search quality on the repo's evaluation set (`executas/rag-estatuto/eval_questions.py`, no AI):
+the right article is first in 27/30 questions and in the top 5 in 30/30.
 
-- **Chunks:** the BOE table of contents is dropped, and additional / transitional / final
-  provisions get their own label ("Disposición transitoria séptima") instead of inheriting
-  "Art. 92". This matters: an old transitional rule (13 days of paternity leave) was being
-  presented as if it were the current one (19 weeks, art. 48).
-- **Queries:** everyday words are mapped to the law's wording (paternidad → nacimiento y cuidado
-  de menor, despido sin causa → despido improcedente…), both in the rewrite prompt and in the
-  Executa, and the user's words and the rewrite are searched together.
-- **Embeddings** come from the host, so the chunk vectors are cached in a file keyed by the model
-  alias and a hash of the chunks: change the chunks and they are recomputed once.
+`executas/` and `tools/build_executa.py` hold the previous retrieval Executa (BM25 + embeddings).
+The app no longer bundles it: search runs in the UI, so there's nothing to install in the cloud
+agent and no cold start.
 
-## Results
-
-Retrieval with Anna's embeddings on this repository's 35 evaluation questions (`calibrate` tool):
-
-| | |
-|---|---|
-| Right article in the top 5 | **30 / 30** answerable questions |
-| Best similarity, answerable questions | min 0.473 · median 0.677 |
-| Best similarity, off-topic questions | max 0.368 |
-| Relevance threshold | 0.42 |
-
-Manual check inside Anna's dev harness, 16 real questions, all correct: dismissal without cause
-(33 days per year, max. 24 months, art. 56), overtime (80 a year, art. 35), marriage (15 days,
-art. 37), a grandparent's death (2 days + 2 if travelling, art. 37), probation period and the
-follow-up "¿y si el contrato es de 3 meses?" (art. 14), birth leave (19 weeks, art. 48),
-dismissal while pregnant (null), shift change (art. 41), unpaid overtime (art. 35), an English
-question, and off-topic / prompt-injection messages refused. Answers take 4–8 s; refusals under 2 s.
-
-## Develop
-
-Needs Node 22+, [uv](https://docs.astral.sh/uv/) and the Anna CLI (`npm i -g @anna-ai/cli`).
+## Develop and publish
 
 ```bash
-anna-app login --host https://anna.partners
-anna-app dev               # http://localhost:5180/
+cd anna-app
+uv run --with pypdf python tools/build_articles.py ../data/estatuto_trabajadores.pdf  # only if the PDF changes
+node --test tests/calc.test.mjs
+anna-app dev                      # local harness with real LLM access
 anna-app validate --strict
+anna-app apps publish             # then install in the Developer Console and test in Anna
+anna-app apps submit-review
 ```
 
-The UI reloads on refresh; changes to the Executa need `anna-app dev` restarted. On localhost the
-footer shows **Calibrar umbral (dev)**, which runs the evaluation questions and suggests the
-threshold; set `MIN_RELEVANCE` in `rag_estatuto_plugin.py` to it if the embedding model changes.
+Outside Anna (`python3 -m http.server -d bundle`) everything but the AI tab works.
 
-Rebuild the chunks only if the PDF changes (the embeddings cache is then recomputed once):
-
-```bash
-uv run --with pypdf python tools/build_chunks.py ../data/estatuto_trabajadores.pdf
-```
-
-## Publish
-
-The Executa ships as a PyInstaller one-file binary per platform (it uses only the standard library,
-so the binary is just Python + the chunks + the precomputed embeddings). Each archive holds that single
-executable at its root, named after the published tool_id, exactly like Anna's official PyInstaller
-examples (no `manifest.json`, `bin/` or `data/`):
-
-1. Bump `version` in `executas/rag-estatuto/executa.json` (and the URLs in its `binary_urls`) if the
-   Executa changed, then push a tag: `git tag anna-executa-v0.2.0 && git push origin anna-executa-v0.2.0`.
-   [`anna-executa.yml`](../.github/workflows/anna-executa.yml) builds linux x86_64/aarch64, macOS
-   arm64/x86_64 and Windows x86_64 with [`tools/build_executa.py`](tools/build_executa.py),
-   smoke-tests each binary and attaches the archives to a GitHub release.
-2. From this folder:
-
-   ```bash
-   anna-app validate --strict
-   anna-app apps publish        # push + cut: mints the real tool_id for bundled:rag-estatuto,
-                                # writes bundle/anna-tool-ids.js and freezes the Executa version
-   anna-app apps submit-review  # DRAFT → PENDING_REVIEW; follow it in Developer Console → My Apps
-   anna-app apps release 0.1.0  # once approved: go live
-   ```
-
-   `executa.json` has two binary profiles: `binary` (active; Anna pull-mirrors the GitHub release
-   assets listed in `binary_urls`) and `upload` (`binary_artifacts`: the same archives uploaded
-   straight from `executas/rag-estatuto/dist/`). To use the second one, download the release assets
-   into that `dist/` folder and run `anna-app apps publish --profile upload`.
-
-`app.json` holds the store listing (name, tagline, description, icon in `assets/icon.png`,
-screenshots in `assets/`) and declares the Executa under `bundled_executas`; the manifest refers to
-it as `bundled:rag-estatuto`, so the same files work in `anna-app dev` and once published.
-
-## Next steps
-
-- Let users add their collective agreement (convenio colectivo) next to the Statute
-
-Not legal advice: answers are for guidance and always point to the official text.
+Information for guidance only, not legal advice.

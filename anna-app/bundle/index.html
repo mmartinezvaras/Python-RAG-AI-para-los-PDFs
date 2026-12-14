@@ -3,55 +3,88 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Pregunta al Estatuto de los Trabajadores</title>
+    <title>Estatuto de los Trabajadores</title>
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./styles.css" />
-    <!-- Written by `anna-app dev` / `apps push`: maps the bundled executa handle to its tool_id. -->
-    <script src="./anna-tool-ids.js"></script>
-    <script src="./app.js" type="module"></script>
+    <script type="module" src="./app.js"></script>
   </head>
   <body>
     <main class="app">
       <header class="head">
         <div class="head-top">
-          <h1 data-i18n="title">Pregunta al Estatuto de los Trabajadores</h1>
-          <div class="tools">
-          <button id="reset" type="button" class="clear" hidden>
-            <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5h6.6l.7-8.5"/></svg>
-            <span data-i18n="reset">Limpiar chat</span>
-          </button>
+          <div>
+            <h1 data-i18n="title">Estatuto de los Trabajadores</h1>
+            <p class="sub" data-i18n="sub">Consulta el texto oficial, busca, calcula y guarda tus artículos. Gratis y sin IA; la IA solo si la pides.</p>
+          </div>
           <div class="lang" role="group" aria-label="Idioma / Language">
             <button type="button" data-lang="es" aria-pressed="true">ES</button>
             <button type="button" data-lang="en" aria-pressed="false">EN</button>
           </div>
-          </div>
         </div>
-        <p class="sub" data-i18n-html="sub">
-          Respuestas sacadas <strong>solo</strong> del texto oficial del BOE, con el artículo y la página
-          de donde sale cada dato. Puedes preguntar en español o en inglés.
-        </p>
+        <nav class="tabs" role="tablist" aria-label="Secciones">
+          <button role="tab" id="tab-index" aria-controls="view-index" aria-selected="true" data-view="index"><span data-i18n="tabIndex">Índice</span></button>
+          <button role="tab" id="tab-search" aria-controls="view-search" aria-selected="false" data-view="search" tabindex="-1"><span data-i18n="tabSearch">Buscar</span></button>
+          <button role="tab" id="tab-calc" aria-controls="view-calc" aria-selected="false" data-view="calc" tabindex="-1"><span data-i18n="tabCalc">Calculadoras</span></button>
+          <button role="tab" id="tab-ask" aria-controls="view-ask" aria-selected="false" data-view="ask" tabindex="-1"><span data-i18n="tabAsk">Preguntar</span> <span class="badge ai" data-i18n="ai">IA</span></button>
+        </nav>
       </header>
 
-      <section id="thread" class="thread" aria-live="polite">
-        <div id="empty" class="empty">
-          <p class="hint" data-i18n="hint">Prueba con una de estas:</p>
-          <div class="chips" id="chips">
-            <button class="chip" type="button">¿Cuántos días de vacaciones me corresponden?</button>
-            <button class="chip" type="button">¿Cuál es la jornada máxima semanal?</button>
-            <button class="chip" type="button">¿Qué indemnización hay por despido improcedente?</button>
-            <button class="chip" type="button">How long is paternity leave?</button>
-          </div>
+      <section id="view-index" class="view" role="tabpanel" aria-labelledby="tab-index">
+        <div id="tree-wrap">
+          <div id="saved" class="saved" hidden></div>
+          <div id="tree" class="tree"><p class="status"><span class="dots" data-i18n="loading">Cargando</span></p></div>
         </div>
+        <article id="reader" class="reader" hidden></article>
       </section>
 
-      <form id="ask" class="ask" autocomplete="off">
-        <label class="sr-only" for="q" data-i18n="label">Tu pregunta</label>
-        <textarea id="q" rows="1" maxlength="600" placeholder="Escribe tu pregunta sobre el Estatuto…" required></textarea>
-        <button id="send" type="submit" class="send" data-i18n="send">Preguntar</button>
-      </form>
+      <section id="view-search" class="view" role="tabpanel" aria-labelledby="tab-search" hidden>
+        <form id="search-form" class="searchbar" role="search">
+          <label class="sr-only" for="sq" data-i18n="searchLabel">Buscar en el Estatuto</label>
+          <input id="sq" type="search" autocomplete="off" placeholder="vacaciones, despido, periodo de prueba, art. 37…" />
+          <select id="sfilter" aria-label="Filtrar por título"></select>
+        </form>
+        <p class="meta-line"><span class="badge free" data-i18n="free">Gratis · sin IA</span> <span id="scount"></span></p>
+        <div id="sresults" class="results"></div>
+      </section>
+
+      <section id="view-calc" class="view" role="tabpanel" aria-labelledby="tab-calc" hidden>
+        <p class="meta-line"><span class="badge free" data-i18n="free">Gratis · sin IA</span> <span data-i18n="calcIntro">Cálculos orientativos con las reglas del Estatuto. Tu convenio colectivo puede mejorarlas.</span></p>
+        <div id="calcs" class="calcs"></div>
+      </section>
+
+      <section id="view-ask" class="view ask-view" role="tabpanel" aria-labelledby="tab-ask" hidden>
+        <div class="ask-head">
+          <p class="sub" data-i18n="askIntro">La IA responde solo con el texto del Estatuto y cita cada artículo. Es la única parte de la app que gasta Energy.</p>
+          <button id="reset" type="button" class="clear" hidden data-i18n="reset">Limpiar chat</button>
+        </div>
+        <section id="thread" class="thread" aria-live="polite">
+          <div id="empty" class="empty">
+            <p class="hint" data-i18n="hint">Prueba con una de estas:</p>
+            <div class="chips" id="chips"></div>
+          </div>
+        </section>
+        <form id="ask" class="ask" autocomplete="off">
+          <label class="sr-only" for="q" data-i18n="label">Tu pregunta</label>
+          <textarea id="q" rows="1" maxlength="600" required></textarea>
+          <button id="send" type="submit" class="send" data-i18n="send">Preguntar</button>
+        </form>
+        <p id="cost" class="cost" aria-live="polite"></p>
+      </section>
 
       <footer class="foot">
         <span data-i18n="disclaimer">Información orientativa, no es asesoramiento legal. Comprueba siempre el texto del BOE y tu convenio colectivo.</span>
+        <span id="source-line"></span>
       </footer>
     </main>
+
+    <dialog id="confirm" class="confirm">
+      <form method="dialog">
+        <p id="confirm-text"></p>
+        <div class="confirm-actions">
+          <button value="cancel" class="clear" data-i18n="cancel">Cancelar</button>
+          <button value="ok" class="send" data-i18n="continue">Continuar</button>
+        </div>
+      </form>
+    </dialog>
   </body>
 </html>
