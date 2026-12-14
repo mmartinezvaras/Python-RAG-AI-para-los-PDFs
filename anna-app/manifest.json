@@ -1,11 +1,12 @@
 {
   "schema": 4,
-  "required_executas": [
-    {
-      "tool_id": "bundled:rag-estatuto"
-    }
+  "tags": [
+    "estatuto-trabajadores",
+    "legal",
+    "employment-law",
+    "spain",
+    "calculators"
   ],
-  "tags": ["rag-estatuto", "legal", "employment-law", "spain"],
   "ui": {
     "bundle": {
       "format": "static-spa",
@@ -15,17 +16,25 @@
     "views": [
       {
         "name": "main",
-        "title": "Pregunta al Estatuto",
+        "title": "Estatuto de los Trabajadores",
         "default": true,
-        "default_size": { "w": 720, "h": 680 },
-        "min_size": { "w": 360, "h": 480 }
+        "default_size": {
+          "w": 760,
+          "h": 720
+        },
+        "min_size": {
+          "w": 360,
+          "h": 480
+        }
       }
     ],
     "csp_overrides": {},
     "state_merge": "last_writer_wins"
   },
   "dev": {
-    "fixtures": ["fixtures/*.jsonl"],
+    "fixtures": [
+      "fixtures/*.jsonl"
+    ],
     "seed_storage": {},
     "user_id": 1
   }

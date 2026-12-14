@@ -1,20 +1,16 @@
 {
   "slug": "rag-estatuto",
-  "version": "0.1.0",
-  "name": "Pregunta al Estatuto de los Trabajadores",
-  "tagline": "Respuestas sobre el Estatuto de los Trabajadores con el artículo y la página exacta del BOE",
-  "description": "Pregunta en español o en inglés sobre vacaciones, jornada, despidos, permisos o contratos y recibe una respuesta sacada solo del texto oficial del Estatuto de los Trabajadores (BOE), citando el artículo y la página de donde sale cada dato, con enlace al PDF oficial. Usa búsqueda híbrida (BM25 + embeddings, fusionadas con Reciprocal Rank Fusion) y, si la pregunta no tiene que ver con el Estatuto, lo dice sin inventar nada. Información orientativa: no es asesoramiento legal.",
-  "category": "productivity",
-  "bundled_executas": {
-    "rag-estatuto": {
-      "path": "executas/rag-estatuto"
-    }
-  },
+  "version": "0.2.0",
+  "name": "Estatuto de los Trabajadores",
+  "tagline": "El Estatuto oficial por artículos, con buscador, calculadoras laborales y notas. Gratis y sin IA; pregunta a la IA solo si quieres.",
+  "description": "Todo el Estatuto de los Trabajadores (texto consolidado del BOE, BOE-A-2015-11430) en una app para consultarlo, buscar y hacer cuentas.\n\nGratis y sin IA (0 Energy):\n- Índice por títulos, capítulos y secciones, con los 94 artículos y todas las disposiciones. Lector cómodo con enlace a la página exacta del BOE y navegación al artículo anterior y siguiente.\n- Buscador al instante por tema o por número de artículo (\"despido improcedente\", \"art. 37\", \"48.4\"). Entiende palabras de la calle (\"me han echado\", \"boda\", \"baja por paternidad\") y resalta dónde aparece cada término.\n- Calculadoras: indemnización por despido improcedente, objetivo o fin de contrato temporal (con la regla de 45/33 días para contratos anteriores al 12/02/2012 y sus topes), vacaciones proporcionales, periodo de prueba máximo, preaviso y permisos retribuidos con su fecha de fin. Cada resultado enlaza al artículo del que sale.\n- Guarda tus artículos favoritos y escribe notas en cada uno.\n\nCon IA (opcional, gasta Energy):\n- Pregunta en español o en inglés y recibe una respuesta corta sacada solo del texto del Estatuto, citando cada artículo. Antes de preguntar ves el coste estimado y después lo que ha costado de verdad. Si la pregunta no tiene que ver con el Estatuto, lo dice sin redactar nada más.\n\nInformación orientativa: no es asesoramiento legal. Comprueba siempre el BOE y tu convenio colectivo.",
+  "category": "utilities",
   "logo_file": "assets/icon.png",
   "screenshots": [
-    "https://raw.githubusercontent.com/mmartinezvaras/Python-RAG-AI-para-los-PDFs/main/anna-app/assets/screenshot-1-despido.png",
-    "https://raw.githubusercontent.com/mmartinezvaras/Python-RAG-AI-para-los-PDFs/main/anna-app/assets/screenshot-2-english-light.png",
-    "https://raw.githubusercontent.com/mmartinezvaras/Python-RAG-AI-para-los-PDFs/main/anna-app/assets/screenshot-3-fuera-de-tema.png"
+    "https://raw.githubusercontent.com/mmartinezvaras/Python-RAG-AI-para-los-PDFs/main/anna-app/assets/screenshot-v2-1-indice.png",
+    "https://raw.githubusercontent.com/mmartinezvaras/Python-RAG-AI-para-los-PDFs/main/anna-app/assets/screenshot-v2-2-articulo.png",
+    "https://raw.githubusercontent.com/mmartinezvaras/Python-RAG-AI-para-los-PDFs/main/anna-app/assets/screenshot-v2-3-buscador.png",
+    "https://raw.githubusercontent.com/mmartinezvaras/Python-RAG-AI-para-los-PDFs/main/anna-app/assets/screenshot-v2-4-calculadora.png"
   ],
   "homepage_url": "https://github.com/mmartinezvaras/Python-RAG-AI-para-los-PDFs/tree/main/anna-app",
   "support_url": "https://github.com/mmartinezvaras/Python-RAG-AI-para-los-PDFs/issues"
