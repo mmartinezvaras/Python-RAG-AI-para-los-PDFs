@@ -14,7 +14,7 @@
         <div class="head-top">
           <div>
             <h1 data-i18n="title">Estatuto de los Trabajadores</h1>
-            <p class="sub" data-i18n="sub">Consulta el texto oficial, busca, calcula y guarda tus artículos. Gratis y sin IA; la IA solo si la pides.</p>
+            <p class="sub" data-i18n="sub">El Estatuto oficial con glosario, guías paso a paso y 10 herramientas laborales. Gratis y sin IA; la IA solo si la pides.</p>
           </div>
           <div class="lang" role="group" aria-label="Idioma / Language">
             <button type="button" data-lang="es" aria-pressed="true">ES</button>
@@ -23,8 +23,10 @@
         </div>
         <nav class="tabs" role="tablist" aria-label="Secciones">
           <button role="tab" id="tab-index" aria-controls="view-index" aria-selected="true" data-view="index"><span data-i18n="tabIndex">Índice</span></button>
+          <button role="tab" id="tab-glossary" aria-controls="view-glossary" aria-selected="false" data-view="glossary" tabindex="-1"><span data-i18n="tabGlossary">Glosario</span></button>
+          <button role="tab" id="tab-guides" aria-controls="view-guides" aria-selected="false" data-view="guides" tabindex="-1"><span data-i18n="tabGuides">Guías</span></button>
+          <button role="tab" id="tab-calc" aria-controls="view-calc" aria-selected="false" data-view="calc" tabindex="-1"><span data-i18n="tabCalc">Herramientas</span></button>
           <button role="tab" id="tab-search" aria-controls="view-search" aria-selected="false" data-view="search" tabindex="-1"><span data-i18n="tabSearch">Buscar</span></button>
-          <button role="tab" id="tab-calc" aria-controls="view-calc" aria-selected="false" data-view="calc" tabindex="-1"><span data-i18n="tabCalc">Calculadoras</span></button>
           <button role="tab" id="tab-ask" aria-controls="view-ask" aria-selected="false" data-view="ask" tabindex="-1"><span data-i18n="tabAsk">Preguntar</span> <span class="badge ai" data-i18n="ai">IA</span></button>
         </nav>
       </header>
@@ -35,6 +37,14 @@
           <div id="tree" class="tree"><p class="status"><span class="dots" data-i18n="loading">Cargando</span></p></div>
         </div>
         <article id="reader" class="reader" hidden></article>
+      </section>
+
+      <section id="view-glossary" class="view" role="tabpanel" aria-labelledby="tab-glossary" hidden>
+        <div id="glossary"></div>
+      </section>
+
+      <section id="view-guides" class="view" role="tabpanel" aria-labelledby="tab-guides" hidden>
+        <div id="guides"></div>
       </section>
 
       <section id="view-search" class="view" role="tabpanel" aria-labelledby="tab-search" hidden>

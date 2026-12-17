@@ -209,8 +209,8 @@ a:hover, .link:hover { text-decoration-color: var(--accent); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* --- Tabs and badges --------------------------------------------------------------------- */
-.tabs { display: flex; gap: 4px; margin-top: 12px; padding: 3px; border-radius: 12px; background: var(--sheet); box-shadow: 0 0 0 1px var(--ring); }
-.tabs [role=tab] { flex: 1; border: 0; background: none; padding: 7px 8px; border-radius: 9px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background 160ms var(--ease), color 160ms var(--ease); }
+.tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-top: 12px; padding: 3px; border-radius: 12px; background: var(--sheet); box-shadow: 0 0 0 1px var(--ring); }
+.tabs [role=tab] { flex: 1 0 auto; white-space: nowrap; border: 0; background: none; padding: 7px 8px; border-radius: 9px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background 160ms var(--ease), color 160ms var(--ease); }
 .tabs [role=tab][aria-selected="true"] { background: var(--accent); color: var(--paper); }
 .tabs [role=tab][aria-selected="true"] .badge.ai { background: var(--paper); color: var(--accent); }
 .badge { font-size: 10.5px; font-weight: 700; letter-spacing: 0.03em; border-radius: 6px; padding: 1px 6px; }
@@ -296,6 +296,57 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 1
 .confirm { border: 0; border-radius: 14px; padding: 18px; background: var(--sheet); color: var(--ink); box-shadow: var(--lift); max-width: 360px; }
 .confirm::backdrop { background: rgba(0, 0, 0, 0.35); }
 .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* --- v0.3: glossary, guides, tools ------------------------------------------------------- */
+.small { font-size: 12.5px; }
+.clear.small { padding: 4px 10px; font-size: 12.5px; }
+h2.group { font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); margin: 14px 2px 4px; }
+h2.group:first-child { margin-top: 4px; }
+.out-actions { margin-top: 8px; }
+.warn strong { color: var(--ink); }
+.checks { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+.checks li { display: flex; gap: 8px; align-items: baseline; }
+.checks li.bad span { font-weight: 700; }
+.checks li.ok span { color: var(--ink-2); }
+.calc-form label[hidden] { display: none !important; }
+
+.chips.cats { margin: 6px 0 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+.chips.cats .chip { font-size: 12.5px; padding: 5px 10px; }
+.chips.cats .chip[aria-pressed="true"] { background: var(--accent); color: var(--paper); box-shadow: none; }
+.glist { display: grid; gap: 8px; }
+.term { position: relative; background: var(--sheet); border-radius: 12px; box-shadow: 0 0 0 1px var(--ring); padding: 10px 14px 12px; scroll-margin-top: 8px; transition: box-shadow 300ms var(--ease); }
+.term.flash { box-shadow: 0 0 0 2px var(--accent); }
+.term h3 { margin: 0 0 4px; font-size: 15.5px; padding-right: 90px; }
+.term .en, .guide-card .en { display: block; font-weight: 400; font-size: 12px; color: var(--ink-2); }
+.term p { margin: 0 0 6px; font-size: 14px; line-height: 1.5; }
+.term .keep { color: var(--ink-2); }
+.term-links { font-size: 13px; }
+.tag { position: absolute; top: 10px; right: 12px; font-size: 10.5px; color: var(--ink-2); background: var(--field); border-radius: 6px; padding: 1px 6px; max-width: 120px; text-align: right; }
+.related { margin-top: 14px; border-top: 1px solid var(--rule); padding-top: 10px; }
+.related h3 { margin: 0 0 4px; font-size: 13px; color: var(--ink-2); }
+.saved-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.in-glossary { display: grid; gap: 8px; margin-bottom: 14px; }
+.in-glossary h3 { margin: 0; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-2); }
+.term-result { box-shadow: 0 0 0 1px var(--accent); }
+
+.guides { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.guide-card { display: flex; gap: 10px; text-align: left; border: 0; background: var(--sheet); border-radius: 14px; padding: 12px; box-shadow: 0 0 0 1px var(--ring); transition: box-shadow 160ms var(--ease); }
+.guide-card:hover { box-shadow: 0 0 0 1px var(--accent); }
+.g-icon { font-size: 22px; line-height: 1; }
+.g-body { display: grid; gap: 4px; font-size: 13.5px; }
+.g-body strong { font-size: 14.5px; }
+.g-progress { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-2); }
+.bar { flex: 1; height: 5px; border-radius: 3px; background: var(--field); overflow: hidden; max-width: 90px; }
+.bar span { display: block; height: 100%; background: var(--accent); }
+.guide-title { margin: 12px 0 2px; font-size: 19px; }
+.steps { list-style: none; counter-reset: step; margin: 12px 0; padding: 0; display: grid; gap: 8px; }
+.step { display: flex; gap: 12px; background: var(--sheet); border-radius: 12px; box-shadow: 0 0 0 1px var(--ring); padding: 10px 14px; }
+.step h3 { margin: 0 0 4px; font-size: 15px; }
+.step h3::before { counter-increment: step; content: counter(step) ". "; color: var(--ink-2); }
+.step p { margin: 0 0 6px; font-size: 14px; line-height: 1.5; }
+.step.done h3 { text-decoration: line-through; text-decoration-color: var(--ink-2); }
+.step.done { opacity: 0.75; }
+.step-check input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); }
 
 @keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes blink { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "…"; } }

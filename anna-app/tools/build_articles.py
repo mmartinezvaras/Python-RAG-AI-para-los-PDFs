@@ -27,7 +27,9 @@ START = "TEXTO REFUNDIDO DE LA LEY DEL ESTATUTO DE LOS TRABAJADORES"
 TITULO = re.compile(r"^T[IÍ]TULO\s+([IVXL]+)\s*$")
 CAPITULO = re.compile(r"^CAP[IÍ]TULO\s+([IVXL]+)\s*$")
 SECCION = re.compile(r"^Secci[oó]n\s+(\d+\.ª)\s+(.+)$")
-ARTICULO = re.compile(r"^Art[ií]culo\s+(\d+)(\s?(?:bis|ter|quater))?\.\s+(.+?)\s*$")
+ARTICULO = re.compile(r"^Art[ií]culo\s+(\d+)(\s?(?:bis|ter|quater))?\.\s*(.*?)\s*$")
+# Articles whose heading in the consolidated PDF has no title.
+MISSING_TITLES = {"48bis": "Permiso parental"}
 DISPOSICION = re.compile(
     r"^Disposici[oó]n\s+(adicional|transitoria|derogatoria|final)(?:\s+([a-záéíóú]+))?\.\s+(.+?)\s*$"
 )
@@ -112,8 +114,8 @@ def build(pdf: Path) -> dict:
         m = ARTICULO.match(text)
         if m and not provisions and int(m[1]) in (expected, expected - 1):
             num = m[1] + (m[2] or "").replace(" ", "")
-            current = {"id": f"art-{num}", "num": num, "kind": "articulo", "label": f"Artículo {num}",
-                       "title": m[3].rstrip("."), "page": page, "lines": []}
+            current = {"id": f"art-{num}", "num": num, "kind": "articulo", "label": f"Artículo {m[1]}" + (f" {m[2].strip()}" if m[2] else ""),
+                       "title": m[3].rstrip(".") or MISSING_TITLES.get(num, ""), "page": page, "lines": []}
             section_list().append(current)
             expected = int(m[1]) + 1
             continue

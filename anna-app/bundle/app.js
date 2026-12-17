@@ -1,10 +1,11 @@
 // "Estatuto de los Trabajadores" — Anna App.
-// Contents, reader, search, calculators, saved articles and notes all run in the bundle with
-// no AI (0 Energy). The "Preguntar" tab is the only AI feature, and it shows its cost.
+// Contents, reader, glossary, guides, tools, search, saved articles and notes all run in the
+// bundle with no AI (0 Energy). The "Preguntar" tab is the only AI feature, and it shows its cost.
 import { StatuteSearch, highlight } from "./search.js";
-import { renderCalculators } from "./calc-ui.js";
+import { renderTools, openTool as focusTool, copyText } from "./tools-ui.js";
+import { renderGlossary, renderGuides, showTerm, findTerms, searchGlossary } from "./content-ui.js";
 import { Chat } from "./chat.js";
-import { UI } from "./i18n.js";
+import { UI, CALC } from "./i18n.js";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -19,6 +20,9 @@ let favorites = [];
 let notes = {};
 let current = null; // open item id
 const calcState = {};
+const glossaryState = {};
+const guideState = {};
+let guideProgress = {};
 const u = () => UI[lang];
 
 // --- Storage: Anna's per-user app storage, or the browser's when previewed outside Anna ---------
@@ -56,7 +60,9 @@ function applyLanguage(next) {
     renderSaved();
     if (current) openItem(current, null, { keepScroll: true });
     runSearch();
-    renderCalculators($("#calcs"), { lang, labelOf, openItem, state: calcState });
+    renderTools($("#calcs"), { lang, labelOf, openItem, state: calcState });
+    renderGlossary($("#glossary"), contentCtx(glossaryState));
+    renderGuides($("#guides"), contentCtx(guideState));
   }
   if (chat) chat.renderCost();
   else if (data && !anna) $("#cost").textContent = u().standalone;
@@ -110,6 +116,30 @@ function wireTabs() {
   });
 }
 
+// --- Cross-links between tabs ------------------------------------------------------------------
+function toolTitle(id) {
+  const c = CALC[lang];
+  return c[id] || id;
+}
+function openTool(id) {
+  showView("calc");
+  focusTool($("#calcs"), id);
+}
+function openTerm(term) {
+  glossaryState.q = "";
+  glossaryState.cat = null;
+  showView("glossary");
+  renderGlossary($("#glossary"), contentCtx(glossaryState));
+  showTerm($("#glossary"), term);
+}
+function contentCtx(state) {
+  return {
+    lang, labelOf, openItem, openTool, openTerm, toolTitle, state,
+    get progress() { return guideProgress; },
+    saveProgress: () => store.set("guides", guideProgress),
+  };
+}
+
 // --- Contents and reader -----------------------------------------------------------------------
 const labelOf = (id) => search?.byId.get(id)?.label || id;
 const ordered = () => search.items;
@@ -139,9 +169,21 @@ function renderTree() {
 function renderSaved() {
   const el = $("#saved");
   const items = favorites.map((id) => search.byId.get(id)).filter(Boolean);
-  el.hidden = !items.length;
-  el.innerHTML = items.length ? `<h2>${u().saved}</h2><ul class="items">${items.map(itemRow).join("")}</ul>` : "";
+  const withNotes = Object.keys(notes).filter((id) => search.byId.has(id));
+  el.hidden = !items.length && !withNotes.length;
+  el.innerHTML = el.hidden ? "" : `<div class="saved-head"><h2>${u().saved}</h2>
+      <button type="button" class="clear small" id="export-notes">${u().exportNotes}</button></div>
+    <ul class="items">${items.map(itemRow).join("")}</ul>
+    ${withNotes.filter((id) => !favorites.includes(id)).length ? `<p class="muted small">${u().notesElsewhere(withNotes.filter((id) => !favorites.includes(id)).map(labelOf).join(", "))}</p>` : ""}`;
   el.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => openItem(b.dataset.open)));
+  el.querySelector("#export-notes")?.addEventListener("click", async (e) => {
+    const ids = [...new Set([...favorites, ...withNotes])].filter((id) => search.byId.has(id));
+    const md = [`# ${u().title} — ${u().saved}`, ""].concat(ids.flatMap((id) => {
+      const it = search.byId.get(id);
+      return [`## ${it.label}. ${it.title} (${u().page} ${it.page})`, notes[id] ? `${u().notes}: ${notes[id]}` : "", `${data.source.pdf}#page=${it.page}`, ""];
+    })).join("\n");
+    if (await copyText(md)) { e.target.textContent = u().copied; setTimeout(() => { e.target.textContent = u().exportNotes; }, 1500); }
+  });
 }
 
 function paragraphs(text, query) {
@@ -175,9 +217,11 @@ function openItem(id, anchor = null, { query = null, keepScroll = false } = {}) 
     <div class="reader-actions">
       <button type="button" class="clear" id="r-save" aria-pressed="${saved}">${saved ? "★ " + u().unsave : "☆ " + u().save}</button>
       <a class="clear" href="${data.source.pdf}#page=${item.page}" target="_blank" rel="noopener noreferrer">${u().boe} · ${u().page} ${item.page}</a>
+      <button type="button" class="clear" id="r-copy">${u().copyArticle}</button>
       <button type="button" class="clear" id="r-ask">${u().askAbout} <span class="badge ai">${u().ai}</span></button>
     </div>
     <div class="law">${paragraphs(item.text, query)}</div>
+    ${findTerms(id).length ? `<div class="related"><h3>${u().relatedTerms}</h3><p class="term-links">${findTerms(id).map((e) => `<button type="button" class="link" data-term="${esc(e.t)}">${esc(e.t)}</button>`).join(" · ")}</p></div>` : ""}
     <label class="notes"><span>${u().notes} <span id="n-state" class="muted"></span></span>
       <textarea id="r-notes" rows="3" placeholder="${esc(u().notesPlaceholder)}">${esc(notes[id] || "")}</textarea>
     </label>`;
@@ -186,6 +230,11 @@ function openItem(id, anchor = null, { query = null, keepScroll = false } = {}) 
   showView("index");
 
   reader.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => openItem(b.dataset.open)));
+  reader.querySelectorAll("[data-term]").forEach((b) => b.addEventListener("click", () => openTerm(b.dataset.term)));
+  $("#r-copy").addEventListener("click", async (e) => {
+    const text = `${item.label}. ${item.title}\n\n${item.text}\n\n${u().source} · ${data.source.pdf}#page=${item.page}`;
+    if (await copyText(text)) { e.target.textContent = u().copied; setTimeout(() => { e.target.textContent = u().copyArticle; }, 1500); }
+  });
   $("#r-back").addEventListener("click", closeReader);
   $("#r-save").addEventListener("click", async () => {
     favorites = favorites.includes(id) ? favorites.filter((x) => x !== id) : [...favorites, id];
@@ -208,6 +257,7 @@ function openItem(id, anchor = null, { query = null, keepScroll = false } = {}) 
       if (v) notes[id] = v; else delete notes[id];
       await store.set("notes", notes);
       $("#n-state").textContent = "· " + u().notesSaved;
+      renderSaved();
     }, 500);
   });
 
@@ -244,12 +294,16 @@ function runSearch() {
     return;
   }
   const results = search.search(q, { k: 30, titleId: $("#sfilter").value || null });
+  const terms = $("#sfilter").value ? [] : searchGlossary(q);
   $("#scount").textContent = "· " + u().results(results.length);
-  out.innerHTML = results.length ? results.map((r) => `
+  const termBlock = terms.length ? `<div class="in-glossary"><h3>${u().inGlossary}</h3>${terms.map((e) => `
+    <button type="button" class="result term-result" data-term="${esc(e.t)}"><span class="r-head"><b>${esc(e.t)}</b></span><span class="r-text">${esc(e.d)}</span></button>`).join("")}</div>` : "";
+  out.innerHTML = termBlock + (results.length ? results.map((r) => `
     <button type="button" class="result" data-open="${r.itemId}" data-anchor="${esc(r.id)}">
       <span class="r-head"><b>${esc(r.label)}</b> ${esc(r.title)} <span class="muted">· ${u().page} ${r.page}</span></span>
       <span class="r-text">${highlight(esc(r.text.slice(0, 320)), q)}${r.text.length > 320 ? "…" : ""}</span>
-    </button>`).join("") : `<p class="hint">${u().noResults}</p>`;
+    </button>`).join("") : `<p class="hint">${u().noResults}</p>`);
+  out.querySelectorAll("[data-term]").forEach((b) => b.addEventListener("click", () => openTerm(b.dataset.term)));
   out.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => openItem(b.dataset.open, b.dataset.anchor, { query: q })));
 }
 
@@ -309,6 +363,7 @@ async function main() {
   search = new StatuteSearch(data);
   favorites = (await store.get("favorites")) || [];
   notes = (await store.get("notes")) || {};
+  guideProgress = (await store.get("guides")) || {};
   applyLanguage(lang);
 
   if (anna) {
