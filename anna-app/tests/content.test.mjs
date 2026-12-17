@@ -45,3 +45,14 @@ test("guide steps link to real sections, terms and tools", () => {
     }
   }
 });
+
+test("global search shows only relevant glossary terms", async () => {
+  const { searchGlossary } = await import("../bundle/content-ui.js");
+  const names = (q) => searchGlossary(q).map((e) => e.t);
+  assert.ok(names("me han echado sin motivo").includes("Despido improcedente"));
+  assert.ok(!names("me han echado sin motivo").includes("Mecanismo RED"));
+  assert.equal(names("finiquito")[0], "Finiquito");
+  assert.ok(names("permiso parental").includes("Permiso parental"));
+  assert.ok(names("horas extra").includes("Horas extraordinarias"));
+  assert.deepEqual(names("receta de paella"), []);
+});

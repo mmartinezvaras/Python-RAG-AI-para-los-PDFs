@@ -1,7 +1,7 @@
 // Glossary and guides tabs. Both are static content in the bundle: 0 Energy.
 import { GLOSSARY, CATEGORIES } from "./glossary.js";
 import { GUIDES } from "./guides.js";
-import { normalize } from "./search.js";
+import { normalize, tokenize, expandQuery } from "./search.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const slug = (term) => normalize(term).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -144,17 +144,24 @@ export function renderGuides(root, ctx) {
   wire(root, ctx);
 }
 
-// Glossary entries matching a search query (for the global search tab).
+// Glossary entries matching a search query (for the global search tab). Whole words only (same
+// tokenizer, stemming and everyday-word expansions as the article search), and at least one of
+// them must be in the term's name, so "sin" never matches "Mecanismo".
 export function searchGlossary(query, limit = 4) {
-  const q = normalize(query).trim();
-  if (q.length < 3) return [];
-  const words = q.split(/\s+/).filter((w) => w.length > 2);
+  const own = new Set(tokenize(query));
+  const terms = [...new Set(tokenize(expandQuery(query)))];
+  if (!terms.length) return [];
   const scored = GLOSSARY.map((e) => {
-    const title = normalize(`${e.t} ${e.en}`);
-    const body = normalize(e.d);
-    let score = title.includes(q) ? 10 : 0;
-    for (const w of words) { if (title.includes(w)) score += 3; else if (body.includes(w)) score += 1; }
-    return [score, e];
-  }).filter(([sc]) => sc >= 3).sort((a, b) => b[0] - a[0]);
-  return scored.slice(0, limit).map(([, e]) => e);
+    const title = new Set(tokenize(`${e.t} ${e.en}`));
+    const body = new Set(tokenize(`${e.d} ${e.k || ""}`));
+    let inTitle = 0, score = 0;
+    for (const t of terms) {
+      const w = own.has(t) ? 2 : 1;
+      if (title.has(t)) { inTitle++; score += 3 * w; } else if (body.has(t)) score += w;
+    }
+    if (inTitle && [...title].every((t) => terms.includes(t))) score += 5; // the whole name matches
+    return [inTitle ? score : 0, e];
+  }).filter(([sc]) => sc >= 4).sort((a, b) => b[0] - a[0]);
+  const best = scored.length ? scored[0][0] : 0;
+  return scored.filter(([sc]) => sc >= best * 0.6).slice(0, limit).map(([, e]) => e);
 }
